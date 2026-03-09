@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PromptClasse — Générateur de prompts pédagogiques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #171b26;
+    --card: #1e2333;
+    --border: #2a3050;
+    --gold: #e8b84b;
+    --gold-dim: #a07d2a;
+    --text: #e8e4d8;
+    --text-dim: #8a8a9a;
+    --accent: #4f7fe8;
+    --green: #4ecb8d;
+    --red: #e86060;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 18px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 72px;
+    position: sticky; top: 0;
+    background: rgba(15,17,23,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .logo-word {
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    font-size: 1.5rem;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .logo-word span { color: var(--gold); }
+
+  .logo-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--gold);
+    border: 1px solid var(--gold-dim);
+    padding: 2px 6px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+    opacity: 0.8;
+  }
+
+  nav { display: flex; gap: 0.2rem; }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.95rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  nav button:hover, nav button.active {
+    color: var(--text);
+    background: var(--card);
+  }
+
+  nav button.active { color: var(--gold); }
+
+  main { max-width: 860px; margin: 0 auto; padding: 3rem 2rem 6rem; }
+
+  .page { display: none; animation: fadeIn 0.4s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HERO */
+  .hero { text-align: center; padding: 4rem 0 3rem; }
+
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+  }
+
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: '';
+    display: inline-block;
+    width: 40px; height: 1px;
+    background: var(--gold-dim);
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.2rem;
+  }
+
+  .hero h1 em { font-style: italic; color: var(--gold); }
+
+  .hero-desc {
+    font-size: 1.15rem;
+    color: var(--text-dim);
+    max-width: 520px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--gold);
+    color: #0f1117;
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 14px 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .hero-cta:hover {
+    background: #f5cc6a;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(232,184,75,0.25);
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 4rem;
+  }
+
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: border-color 0.2s;
+  }
+
+  .feature-card:hover { border-color: var(--gold-dim); }
+  .feature-icon { font-size: 1.6rem; margin-bottom: 0.8rem; }
+
+  .feature-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    margin-bottom: 0.4rem;
+    color: var(--text);
+  }
+
+  .feature-card p {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+    font-weight: 300;
+  }
+
+  /* GENERATOR */
+  .generator-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .generator-subtitle {
+    color: var(--text-dim);
+    font-size: 1rem;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  select, textarea, input[type="text"] {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select {
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8a9a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+
+  select:focus, textarea:focus, input[type="text"]:focus { border-color: var(--gold-dim); }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  .chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .chip:hover { border-color: var(--gold-dim); color: var(--text); }
+  .chip.selected { background: rgba(232,184,75,0.12); border-color: var(--gold); color: var(--gold); }
+
+  .btn-generate {
+    width: 100%;
+    background: var(--gold);
+    color: #0f1117;
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 16px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .btn-generate:hover:not(:disabled) {
+    background: #f5cc6a;
+    box-shadow: 0 6px 20px rgba(232,184,75,0.3);
+  }
+
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .result-box {
+    margin-top: 2rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(232,184,75,0.05);
+  }
+
+  .result-header-left { display: flex; align-items: center; gap: 0.6rem; }
+
+  .result-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .result-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .btn-copy {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    padding: 5px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .btn-copy:hover { border-color: var(--gold-dim); color: var(--text); }
+  .btn-copy.copied { border-color: var(--green); color: var(--green); }
+
+  .result-content {
+    padding: 1.4rem;
+    font-size: 1rem;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-weight: 300;
+    min-height: 80px;
+  }
+
+  .loading-dots {
+    display: flex;
+    gap: 6px;
+    padding: 1.4rem;
+    align-items: center;
+  }
+
+  .loading-dots span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: bounce 1.2s infinite;
+  }
+
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-8px); opacity: 1; }
+  }
+
+  /* BIBLIOTHÈQUE */
+  .lib-filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+
+  .filter-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .filter-btn.active { background: rgba(232,184,75,0.1); border-color: var(--gold); color: var(--gold); }
+
+  .prompt-cards { display: grid; gap: 1rem; }
+
+  .prompt-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    transition: border-color 0.2s;
+  }
+
+  .prompt-card:hover { border-color: var(--gold-dim); }
+
+  .prompt-card-meta { display: flex; gap: 0.5rem; margin-bottom: 0.7rem; }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .tag-matiere { background: rgba(79,127,232,0.15); color: var(--accent); }
+  .tag-niveau { background: rgba(78,203,141,0.12); color: var(--green); }
+  .tag-type { background: rgba(232,184,75,0.12); color: var(--gold); }
+
+  .prompt-card h3 { font-family: 'Playfair Display', serif; font-size: 1rem; margin-bottom: 0.5rem; }
+
+  .prompt-card p {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+    font-weight: 300;
+    margin-bottom: 1rem;
+  }
+
+  .prompt-text {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 0.8rem;
+    white-space: pre-wrap;
+  }
+
+  .btn-copy-small {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.85rem;
+    padding: 4px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-copy-small:hover { border-color: var(--gold-dim); color: var(--text); }
+  .btn-copy-small.copied { border-color: var(--green); color: var(--green); }
+
+  /* ÉTHIQUE */
+  .ethics-grid { display: grid; gap: 1.2rem; }
+
+  .ethics-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.6rem;
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 1.2rem;
+    align-items: start;
+  }
+
+  .ethics-icon {
+    width: 48px; height: 48px;
+    background: rgba(232,184,75,0.1);
+    border: 1px solid var(--gold-dim);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+  }
+
+  .ethics-card h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; margin-bottom: 0.5rem; }
+
+  .ethics-card p {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    line-height: 1.65;
+    font-weight: 300;
+  }
+
+  .page-title { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; margin-bottom: 0.4rem; }
+  .page-subtitle { color: var(--text-dim); font-size: 1rem; font-weight: 300; margin-bottom: 2.5rem; }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    font-weight: 300;
+    border-top: 1px solid var(--border);
+  }
+
+  footer span { color: var(--gold); }
+
+  @media (max-width: 640px) {
+    .features { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+    nav button { font-size: 0.8rem; padding: 6px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="showPage('accueil')">
+    <span class="logo-word">Prompt<span>Classe</span></span>
+    <span class="logo-badge">BÊTA</span>
+  </div>
+  <nav>
+    <button class="active" onclick="showPage('accueil')" id="nav-accueil">Accueil</button>
+    <button onclick="showPage('generateur')" id="nav-generateur">Générateur</button>
+    <button onclick="showPage('bibliotheque')" id="nav-bibliotheque">Bibliothèque</button>
+    <button onclick="showPage('ethique')" id="nav-ethique">Éthique</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ACCUEIL -->
+  <div class="page active" id="page-accueil">
+    <div class="hero">
+      <div class="hero-eyebrow">Outil pédagogique · IA en éducation</div>
+      <h1>Générez des prompts<br/><em>sur mesure</em> pour votre classe</h1>
+      <p class="hero-desc">PromptClasse aide les enseignants à tirer le meilleur de l'intelligence artificielle — sans jargon technique, sans perdre de temps.</p>
+      <button class="hero-cta" onclick="showPage('generateur')">✦ Créer un prompt maintenant</button>
+    </div>
+    <div class="features">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Générateur guidé</h3>
+        <p>Répondez à 5 questions, obtenez un prompt prêt à l'emploi, généré par l'IA en quelques secondes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📚</div>
+        <h3>Bibliothèque de prompts</h3>
+        <p>Des dizaines de prompts validés par des enseignants, classés par matière, niveau et type d'activité.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧭</div>
+        <h3>Repères éthiques</h3>
+        <p>Comprendre les enjeux de l'IA en classe : transparence, biais, vie privée et esprit critique.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- GÉNÉRATEUR -->
+  <div class="page" id="page-generateur">
+    <h1 class="generator-title">Générateur de prompts</h1>
+    <p class="generator-subtitle">Décrivez votre contexte en quelques champs et l'IA vous génère un prompt pédagogique adapté.</p>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Matière</label>
+        <select id="matiere">
+          <option value="">Choisir une matière…</option>
+          <option>Français</option>
+          <option>Mathématiques</option>
+          <option>Sciences</option>
+          <option>Histoire-Géographie</option>
+          <option>Éducation physique</option>
+          <option>Arts plastiques</option>
+          <option>Autre</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Niveau de classe</label>
+        <select id="niveau">
+          <option value="">Choisir un niveau…</option>
+          <option>1ère différenciée</option>
+          <option>2e différenciée</option>
+          <option>1ère secondaire</option>
+          <option>2e secondaire</option>
+          <option>3e secondaire</option>
+          <option>4e secondaire</option>
+          <option>5e secondaire</option>
+          <option>6e secondaire</option>
+          <option>Primaire (5e–6e)</option>
+        </select>
+      </div>
+
+      <div class="form-group full">
+        <label>Type d'activité</label>
+        <div class="chips" id="chips">
+          <div class="chip" onclick="toggleChip(this)">Lecture & compréhension</div>
+          <div class="chip" onclick="toggleChip(this)">Production écrite</div>
+          <div class="chip" onclick="toggleChip(this)">Oral & expression</div>
+          <div class="chip" onclick="toggleChip(this)">Exercices & entraînement</div>
+          <div class="chip" onclick="toggleChip(this)">Différenciation</div>
+          <div class="chip" onclick="toggleChip(this)">Évaluation</div>
+          <div class="chip" onclick="toggleChip(this)">Jeu pédagogique</div>
+          <div class="chip" onclick="toggleChip(this)">Révision</div>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label>Objectif pédagogique</label>
+        <textarea id="objectif" placeholder="Ex : Faire comprendre la différence entre implicite et explicite à travers une image publicitaire…"></textarea>
+      </div>
+
+      <div class="form-group full">
+        <label>Contraintes particulières (optionnel)</label>
+        <textarea id="contexte" placeholder="Ex : Élèves en difficulté de lecture, 60 minutes disponibles…" style="min-height:70px;"></textarea>
+      </div>
+    </div>
+
+    <button class="btn-generate" onclick="generatePrompt()" id="btnGenerate">
+      ✦ Générer le prompt
+    </button>
+
+    <div class="result-box" id="resultBox" style="display:none;">
+      <div class="result-header">
+        <div class="result-header-left">
+          <div class="result-dot"></div>
+          <span class="result-label">Prompt généré par l'IA</span>
+        </div>
+        <button class="btn-copy" onclick="copyResult(this)">📋 Copier</button>
+      </div>
+      <div class="result-content" id="resultContent"></div>
+    </div>
+  </div>
+
+  <!-- BIBLIOTHÈQUE -->
+  <div class="page" id="page-bibliotheque">
+    <h1 class="page-title">Bibliothèque de prompts</h1>
+    <p class="page-subtitle">Des prompts prêts à l'emploi, testés en classe. Copiez, adaptez, utilisez.</p>
+    <div class="lib-filters">
+      <button class="filter-btn active" onclick="filterLib('tous', this)">Tous</button>
+      <button class="filter-btn" onclick="filterLib('français', this)">Français</button>
+      <button class="filter-btn" onclick="filterLib('différenciation', this)">Différenciation</button>
+      <button class="filter-btn" onclick="filterLib('évaluation', this)">Évaluation</button>
+      <button class="filter-btn" onclick="filterLib('oral', this)">Oral</button>
+    </div>
+    <div class="prompt-cards" id="promptCards"></div>
+  </div>
+
+  <!-- ÉTHIQUE -->
+  <div class="page" id="page-ethique">
+    <h1 class="page-title">Éthique & IA en classe</h1>
+    <p class="page-subtitle">Quelques repères essentiels pour un usage réfléchi de l'intelligence artificielle dans l'enseignement.</p>
+    <div class="ethics-grid">
+      <div class="ethics-card">
+        <div class="ethics-icon">🔍</div>
+        <div>
+          <h3>Transparence envers les élèves</h3>
+          <p>Indiquer explicitement quand un contenu a été généré ou assisté par une IA. Les élèves ont le droit de savoir avec quel outil ils interagissent. Cette transparence développe leur esprit critique.</p>
+        </div>
+      </div>
+      <div class="ethics-card">
+        <div class="ethics-icon">⚠️</div>
+        <div>
+          <h3>Les biais des modèles d'IA</h3>
+          <p>Les IA reproduisent les biais présents dans leurs données d'entraînement : stéréotypes de genre, de culture, de classe sociale. Invitez les élèves à questionner les réponses obtenues plutôt qu'à les accepter passivement.</p>
+        </div>
+      </div>
+      <div class="ethics-card">
+        <div class="ethics-icon">🔒</div>
+        <div>
+          <h3>Protection des données personnelles</h3>
+          <p>Ne jamais saisir de données d'élèves identifiables dans une IA publique. Préférez des descriptions anonymisées. Consultez votre établissement sur les outils autorisés par la FWB.</p>
+        </div>
+      </div>
+      <div class="ethics-card">
+        <div class="ethics-icon">🎯</div>
+        <div>
+          <h3>L'IA comme outil, pas comme oracle</h3>
+          <p>L'IA peut se tromper, halluciner des informations, confondre des faits. L'enseignant·e reste le garant pédagogique. Un prompt généré doit toujours être relu, adapté et validé avant utilisation en classe.</p>
+        </div>
+      </div>
+      <div class="ethics-card">
+        <div class="ethics-icon">🌱</div>
+        <div>
+          <h3>Impact environnemental</h3>
+          <p>Chaque requête à une IA consomme de l'énergie et de l'eau. Utiliser l'IA de façon raisonnée et ciblée contribue à une sobriété numérique responsable.</p>
+        </div>
+      </div>
+      <div class="ethics-card">
+        <div class="ethics-icon">📜</div>
+        <div>
+          <h3>Cadre légal (FWB)</h3>
+          <p>La Fédération Wallonie-Bruxelles est en cours d'élaboration de recommandations spécifiques sur l'usage de l'IA en contexte scolaire. En attendant, référez-vous aux principes du RGPD et aux circulaires en vigueur dans votre établissement.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  PromptClasse · Conçu pour les enseignants de la <span>Fédération Wallonie-Bruxelles</span> · Chef-d'œuvre M10 — Référent IA en éducation
+</footer>
+
+<script>
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleChip(el) { el.classList.toggle('selected'); }
+function getSelectedChips() {
+  return Array.from(document.querySelectorAll('.chip.selected')).map(c => c.textContent);
+}
+
+async function generatePrompt() {
+  const matiere = document.getElementById('matiere').value;
+  const niveau = document.getElementById('niveau').value;
+  const objectif = document.getElementById('objectif').value.trim();
+  const contexte = document.getElementById('contexte').value.trim();
+  const types = getSelectedChips();
+
+  if (!matiere || !niveau || !objectif) {
+    alert('Veuillez renseigner au minimum la matière, le niveau et l\'objectif pédagogique.');
+    return;
+  }
+
+  const btn = document.getElementById('btnGenerate');
+  btn.disabled = true;
+  btn.textContent = 'Génération en cours…';
+
+  const resultBox = document.getElementById('resultBox');
+  const resultContent = document.getElementById('resultContent');
+  resultBox.style.display = 'block';
+  resultContent.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+
+  try {
+    const response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ matiere, niveau, types, objectif, contexte })
+    });
+
+    const data = await response.json();
+
+    if (data.result) {
+      resultContent.textContent = data.result;
+    } else {
+      resultContent.textContent = '❌ ' + (data.error || 'Erreur inattendue.');
+    }
+  } catch (err) {
+    resultContent.textContent = '❌ Erreur réseau : ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '✦ Générer le prompt';
+  }
+}
+
+function copyResult(btn) {
+  const text = document.getElementById('resultContent').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copié !';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copier'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function copyPromptCard(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copié !';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copier'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+const prompts = [
+  { id:1, titre:"Analyse d'un texte narratif", description:"Aide les élèves à identifier les éléments clés d'un récit.", matiere:"français", niveau:"1ère différenciée", type:"Lecture & compréhension", tags:['français'], texte:`Tu es un assistant pédagogique pour une classe de 1ère différenciée en Belgique. 
+Je vais te donner un extrait de texte narratif. Pose 5 questions de compréhension progressives : 2 questions littérales (ce qui est dit explicitement), 2 questions inférentielles (ce qui est sous-entendu), et 1 question d'interprétation (sens global). 
+Adapte le vocabulaire des questions à un niveau de lecture faible. 
+Voici le texte : [INSÉRER LE TEXTE]` },
+  { id:2, titre:"Simplification de consigne", description:"Reformule une consigne complexe pour des élèves en difficulté.", matiere:"français", niveau:"différenciation", type:"Différenciation", tags:['français','différenciation'], texte:`Tu es spécialiste en adaptation de textes pour élèves dyslexiques et en difficulté de lecture (niveau FALC).
+Reformule la consigne suivante en : 
+1. une version simplifiée (phrases courtes, mots courants, une idée par phrase)
+2. une version avec pictogrammes suggérés entre crochets [📝]
+3. une version audio-friendly (comme si on la lisait à voix haute)
+Consigne originale : [INSÉRER LA CONSIGNE]` },
+  { id:3, titre:"Grille d'évaluation d'un exposé oral", description:"Génère une rubrique d'évaluation adaptée au niveau de la classe.", matiere:"évaluation", niveau:"secondaire", type:"Évaluation", tags:['évaluation'], texte:`Crée une grille d'évaluation pour un exposé oral en [MATIÈRE] pour une classe de [NIVEAU].
+La grille doit comporter 4 critères maximum, chacun noté sur 5 points avec des descripteurs clairs pour chaque niveau (insuffisant / en développement / acquis / maîtrisé).
+Les critères doivent être compréhensibles par les élèves eux-mêmes pour l'auto-évaluation.
+Format : tableau clair.` },
+  { id:4, titre:"Production d'un conte – aide à l'écriture", description:"Guide les élèves pas à pas dans l'écriture d'un conte.", matiere:"français", niveau:"1ère différenciée", type:"Production écrite", tags:['français'], texte:`Tu es un assistant d'écriture bienveillant pour une classe de 1ère différenciée.
+L'élève doit écrire un conte de 15 à 20 lignes. 
+Propose-lui un cadre narratif en 5 étapes très guidées : 
+1. Un héros / une héroïne (avec 3 choix possibles)
+2. Un problème à résoudre
+3. Un adjuvant (aide extérieure)
+4. Une épreuve
+5. La résolution
+Pour chaque étape, donne 2 ou 3 idées concrètes parmi lesquelles l'élève peut choisir.` },
+  { id:5, titre:"Quiz de révision (QCM)", description:"Crée un quiz interactif sur une leçon donnée.", matiere:"évaluation", niveau:"secondaire", type:"Jeu pédagogique", tags:['évaluation'], texte:`Crée un quiz de révision de 10 questions sur le sujet suivant : [THÈME/CHAPITRE].
+Pour chaque question : 
+- 1 bonne réponse + 3 distracteurs plausibles (QCM)
+- Un feedback explicatif si la réponse est fausse
+- Classe les questions du plus simple au plus complexe
+Public cible : élèves de [NIVEAU], en préparation d'un contrôle.` },
+  { id:6, titre:"Feedback personnalisé sur une copie", description:"Génère un commentaire individualisé et bienveillant.", matiere:"évaluation", niveau:"secondaire", type:"Évaluation", tags:['évaluation','différenciation'], texte:`Tu es un enseignant bienveillant et constructif.
+Voici la copie d'un élève et les critères d'évaluation : [COPIE + CRITÈRES]
+Rédige un feedback de 5 à 8 lignes qui :
+1. Commence par un point positif sincère
+2. Identifie 2 points à améliorer avec des conseils concrets
+3. Se termine par une encouragement personnalisé
+Ton : chaleureux, clair, accessible. Évite le jargon pédagogique.` }
+];
+
+function renderPromptCards(filter) {
+  const container = document.getElementById('promptCards');
+  const filtered = filter === 'tous' ? prompts : prompts.filter(p => p.tags.includes(filter));
+  container.innerHTML = filtered.map(p => `
+    <div class="prompt-card">
+      <div class="prompt-card-meta">
+        <span class="tag tag-matiere">${p.matiere}</span>
+        <span class="tag tag-niveau">${p.niveau}</span>
+        <span class="tag tag-type">${p.type}</span>
+      </div>
+      <h3>${p.titre}</h3>
+      <p>${p.description}</p>
+      <div class="prompt-text">${p.texte.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+      <button class="btn-copy-small" onclick='copyPromptCard(this, ${JSON.stringify(p.texte)})'>📋 Copier</button>
+    </div>
+  `).join('');
+}
+
+function filterLib(filter, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderPromptCards(filter);
+}
+
+renderPromptCards('tous');
+</script>
+</body>
+</html>
